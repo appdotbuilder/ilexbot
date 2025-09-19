@@ -1,30 +1,31 @@
+import { db } from '../db';
+import { conversationsTable, usersTable } from '../db/schema';
 import { type Conversation } from '../schema';
+import { eq, desc } from 'drizzle-orm';
 
 export const getUserConversations = async (userId: number): Promise<Conversation[]> => {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is:
-    // 1. Validate that user_id exists in database
-    // 2. Fetch all conversations belonging to the specified user
-    // 3. Order conversations by updated_at (most recent first)
-    // 4. Include topic information for each conversation
-    // 5. Return array of user's conversations
-    
-    return Promise.resolve([
-        {
-            id: 1,
-            user_id: userId,
-            topic_id: 1,
-            title: 'Daily Routine Practice - Session 1',
-            created_at: new Date(Date.now() - 86400000), // 1 day ago
-            updated_at: new Date(Date.now() - 3600000)   // 1 hour ago
-        },
-        {
-            id: 2,
-            user_id: userId,
-            topic_id: 2,
-            title: 'Shopping Conversation Practice',
-            created_at: new Date(Date.now() - 172800000), // 2 days ago
-            updated_at: new Date(Date.now() - 7200000)    // 2 hours ago
-        }
-    ] as Conversation[]);
+  try {
+    // First validate that the user exists
+    const userExists = await db.select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1)
+      .execute();
+
+    if (userExists.length === 0) {
+      throw new Error(`User with id ${userId} not found`);
+    }
+
+    // Fetch all conversations for the user, ordered by updated_at (most recent first)
+    const conversations = await db.select()
+      .from(conversationsTable)
+      .where(eq(conversationsTable.user_id, userId))
+      .orderBy(desc(conversationsTable.updated_at))
+      .execute();
+
+    return conversations;
+  } catch (error) {
+    console.error('Failed to get user conversations:', error);
+    throw error;
+  }
 };
